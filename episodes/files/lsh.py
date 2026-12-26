@@ -1,6 +1,6 @@
 import argparse
 from collections import defaultdict
-from itertools import combinations, pairwise, permutations
+from itertools import combinations, permutations
 from multiprocessing import Pool
 import time
 

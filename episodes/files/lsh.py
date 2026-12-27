@@ -109,6 +109,10 @@ def _parse_args() -> argparse.Namespace:
 
 
 def get_shingles(text: str, k: int = 3) -> list[str]:
+    """Return the distinct substrings of length k in the text, in no particular order.
+
+    Example: get_shingles("hello", 3) -> ["hel", "ell", "llo"]
+    """
     shingles = set()
     for i in range(len(text) - k + 1):
         shingles.add(text[i : i + k])
@@ -116,6 +120,10 @@ def get_shingles(text: str, k: int = 3) -> list[str]:
 
 
 def get_vocabulary(corpus: list[str], k: int = 3) -> list[str]:
+    """Return every distinct shingle that appears anywhere in the corpus.
+
+    Example: get_vocabulary(["hello", "yellow"], 3) -> ["hel", "ell", "llo", "yel", "low"]
+    """
     vocabulary = set()
     for row in corpus:
         vocabulary.update(get_shingles(row, k))
@@ -124,6 +132,10 @@ def get_vocabulary(corpus: list[str], k: int = 3) -> list[str]:
 
 
 def get_permutations(vocab_len: int, num_permutations: int) -> np.ndarray:
+    """Build a table of random ranks: one row per ordering, one column per shingle.
+
+    Example: get_permutations(4,2) -> [[3, 2, 2, 1], [1, 2, 3, 3]] (2 rows, 4 ranks each)
+    """
     m = []
     for seed in range(num_permutations):
         rng = np.random.default_rng(seed)
@@ -134,11 +146,17 @@ def get_permutations(vocab_len: int, num_permutations: int) -> np.ndarray:
 def get_minhash(
     text: str, shingle_to_idx: dict[str, int], permutations: np.ndarray, shingle_size: int
 ) -> np.ndarray:
+    """Return the MinHash signature of a document, which is the smallest rank in each ordering."""
     idx = np.array([shingle_to_idx[s] for s in get_shingles(text, shingle_size)])
     return permutations[:, idx].min(axis=1)
 
 
 def get_potential_pairs(document_minhashes: np.ndarray, band_size: int = 4) -> list[list[int]]:
+    """Return the groups of documents that share at least one identical band.
+
+    Example with band_size=2:
+        [[3, 7, 2, 9], [3, 7, 4, 9], [6, 2, 8, 1]] -> [[0, 1]]
+    """
     bands = defaultdict(list)
     for document_idx, document_minhash in enumerate(document_minhashes):
         for i in range(0, len(document_minhash), band_size):
@@ -156,6 +174,7 @@ _shingle_size = None
 def _init_worker(
     shingle_to_idx: dict[str, int], permutations: np.ndarray, shingle_size: int
 ) -> None:
+    """Store the shared lookup data in globals so every worker process can reach it."""
     global _shingle_to_idx, _permutations, _shingle_size
     _shingle_to_idx = shingle_to_idx
     _permutations = permutations
@@ -163,6 +182,7 @@ def _init_worker(
 
 
 def process_batch(docs: list[str]) -> list[np.ndarray]:
+    """Compute the MinHash signature of every document in the batch."""
     results = []
     for text in tqdm.tqdm(docs):
         results.append(get_minhash(text, _shingle_to_idx, _permutations, _shingle_size))
@@ -177,6 +197,11 @@ def lsh_detect_pairs(
     processes: int = 1,
     batch_size: int = 100,
 ) -> list[list[int]]:
+    """Run the LSH steps on the corpus and return the groups of candidate documents.
+
+    With processes > 1 the corpus is split into batches of batch_size documents and
+    the signatures are computed in parallel.
+    """
     assert num_permutations % band_size == 0, "num_permutations must be divisible by band_size"
 
     vocabulary = get_vocabulary(corpus, shingle_size)
@@ -206,6 +231,10 @@ def lsh_detect_pairs(
 def get_document_pair_jaccard_similarity(
     document_a: str, document_b: str, shingle_size: int = 3
 ) -> float:
+    """Return the Jaccard similarity of two documents: shared shingles / all shingles.
+
+    Example: "hello" and "yellow" with shingle_size=3 share 2 of 5 shingles -> 2 / 5 = 0.4
+    """
     doc_a_shingles = set(get_shingles(document_a, shingle_size))
     doc_b_shingles = set(get_shingles(document_b, shingle_size))
 
@@ -218,6 +247,12 @@ def get_most_similar_documents(
     shingle_size: int = 4,
     minimum_similarity: float = 0.5,
 ) -> list[tuple]:
+    """Return the candidate pairs whose exact Jaccard similarity is above the minimum.
+
+    The pairs are sorted from most to least similar.
+
+    Example of the result: [((12, 847), 0.97), ((3, 95), 0.81)]
+    """
     jaccard_similarities = {}
     n_comparisons = 0
     for groups in tqdm.tqdm(potential_pairs):
@@ -239,6 +274,10 @@ def get_most_similar_documents(
 
 
 def similarity_stats(similar_documents: list[tuple]) -> None:
+    """Print how many pairs fall into each 0.05-wide similarity bin, highest bin first.
+
+    Example line: " Between 0.95 and 1.00: 3"
+    """
     scores = np.array([similarity for _, similarity in similar_documents])
     bins = [0.0] + [n / 100 for n in range(50, 105, 5)]
     counts = np.histogram(scores, bins=bins)[0]
@@ -250,6 +289,10 @@ def similarity_stats(similar_documents: list[tuple]) -> None:
 def preview_similar_documents(
     corpus: list[str], similar_documents: list[tuple], n: int = 10
 ) -> None:
+    """Print the first 1000 characters of both documents for the n most similar pairs.
+
+    Waits for Enter after each pair; Q stops early.
+    """
     for idx, (pair, similarity) in enumerate(similar_documents):
         if idx >= n:
             break
@@ -268,6 +311,7 @@ def preview_similar_documents(
 
 
 def main(args: argparse.Namespace) -> None:
+    """Load the dataset, run LSH, score the candidate pairs and print the results."""
     if args.full_dataset:
         categories = None
     else:

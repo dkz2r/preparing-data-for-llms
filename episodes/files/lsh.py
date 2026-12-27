@@ -1,3 +1,19 @@
+"""Toy demo of Locality-Sensitive Hashing (LSH) for finding near-duplicate documents.
+
+Comparing every document with every other document is too slow for a large corpus.
+LSH narrows the search down to a small set of candidate pairs, and only those pairs
+are compared exactly.
+
+Steps:
+1. Split every document into character shingles (substrings of length k).
+2. Compute a MinHash signature for every document: a short list of numbers that
+   stands in for its full set of shingles.
+3. Cut each signature into bands. Documents that share at least one identical band
+   land in the same bucket and become candidate pairs.
+4. Compute the exact Jaccard similarity for the candidate pairs only and keep the
+   pairs above 0.5.
+"""
+
 import argparse
 from collections import defaultdict
 from itertools import combinations, permutations

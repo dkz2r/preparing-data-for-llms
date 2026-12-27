@@ -211,8 +211,8 @@ def similarity_stats(similar_documents):
     bins = [0.0] + [n / 100 for n in range(50, 105, 5)]
     counts = np.histogram(scores, bins=bins)[0]
     print("Similarity Scores:")
-    for bin_start, count in zip(bins[:0:-1], counts[:0:-1]):
-        print(f" Between {bin_start:0.2f} and {bin_start:0.2f}:", count)
+    for bin_end, count in zip(bins[:0:-1], counts[:0:-1]):
+        print(f" Between {bin_end - 0.05:0.2f} and {bin_end:0.2f}:", count)
 
 
 def preview_similar_documents(corpus, similar_documents, n=10):

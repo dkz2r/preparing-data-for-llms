@@ -217,7 +217,7 @@ def similarity_stats(similar_documents):
 
 def preview_similar_documents(corpus, similar_documents, n=10):
     for idx, (pair, similarity) in enumerate(similar_documents):
-        if idx > n:
+        if idx >= n:
             break
         document_a = corpus[pair[0]]
         document_b = corpus[pair[1]]

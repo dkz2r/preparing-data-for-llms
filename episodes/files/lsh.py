@@ -94,7 +94,7 @@ def _parse_args() -> argparse.Namespace:
 
 def get_shingles(text: str, k: int = 3) -> list[str]:
     shingles = set()
-    for i in range(len(text) - (k + 1)):
+    for i in range(len(text) - k + 1):
         shingles.add(text[i : i + k])
     return list(shingles)
 

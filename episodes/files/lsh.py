@@ -229,7 +229,7 @@ def preview_similar_documents(corpus, similar_documents, n=10):
         print("-" * 60)
         print(document_b[:1000])
 
-        if input("Press any key to see the next pair, or Q to quit: ").lower() == "q":
+        if input("Press Enter to see the next pair, or Q to quit: ").lower() == "q":
             break
 
 

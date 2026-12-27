@@ -100,7 +100,7 @@ It will start by trying to perform a full pairwise Jaccard Similarity on the cor
 - How long would it have taken on your computer to perform the full pairwise comparison?
 - How long did the LSH version take?
 - Preview some of the duplicates. Do you agree?
-- Try altering some of the parameters: `python lsh.py --shingle-size=3 --num_permutations=128`, `python lsh.py --shingle-size=5 --num_permutations=64` (try a couple combinations of shingle-sizes 2, 3, 4, 5 and num_permutations 32, 64, 128, 256. **`Ctrl-C` will kill the process if you feel it will take too long**)
+- Try altering some of the parameters: `python lsh.py --shingle-size=3 --num-permutations=128`, `python lsh.py --shingle-size=5 --num-permutations=64` (try a couple combinations of shingle-sizes 2, 3, 4, 5 and num-permutations 32, 64, 128, 256. **`Ctrl-C` will kill the process if you feel it will take too long**)
 - Try `python lsh.py --pairwise-demo --full-dataset` if you have time.
 
 ::: solution

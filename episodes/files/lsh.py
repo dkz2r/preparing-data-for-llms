@@ -148,6 +148,8 @@ def get_minhash(
 ) -> np.ndarray:
     """Return the MinHash signature of a document, which is the smallest rank in each ordering."""
     idx = np.array([shingle_to_idx[s] for s in get_shingles(text, shingle_size)])
+
+    # Keep only the columns of this document's shingles, then take the smallest rank per row
     return permutations[:, idx].min(axis=1)
 
 
@@ -163,6 +165,7 @@ def get_potential_pairs(document_minhashes: np.ndarray, band_size: int = 4) -> l
             band_signature = tuple(document_minhash[i : i + band_size])
             bands[band_signature].append(document_idx)
 
+    # A bucket with a single document has nothing to compare, so we drop it
     return [v for _, v in bands.items() if len(v) > 1]
 
 
@@ -209,6 +212,7 @@ def lsh_detect_pairs(
 
     permutations = get_permutations(len(vocabulary), num_permutations)
     if processes == 1:
+        # No pool needed - set the globals here and treat the whole corpus as one batch
         _init_worker(shingle_to_idx, permutations, shingle_size)
         signatures = process_batch(corpus)
     else:
@@ -282,6 +286,8 @@ def similarity_stats(similar_documents: list[tuple]) -> None:
     bins = [0.0] + [n / 100 for n in range(50, 105, 5)]
     counts = np.histogram(scores, bins=bins)[0]
     print("Similarity Scores:")
+
+    # reverse both lists so the highest bin is printed first, and skip the empty bin below 0.5
     for bin_end, count in zip(bins[:0:-1], counts[:0:-1]):
         print(f" Between {bin_end - 0.05:0.2f} and {bin_end:0.2f}:", count)
 
@@ -325,6 +331,7 @@ def main(args: argparse.Namespace) -> None:
         for i, (doc_a, doc_b) in tqdm.tqdm(
             enumerate(permutations(corpus, 2)), total=len(corpus) ** 2
         ):
+            # Stop after a sample, the progress bar already shows the estimate for the full run
             if i > 30000:
                 break
             get_document_pair_jaccard_similarity(doc_a, doc_b, args.shingle_size)

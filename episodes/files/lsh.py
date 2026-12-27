@@ -240,7 +240,7 @@ def main(args):
         categories = ["sci.space", "sci.crypt", "sci.electronics", "sci.med"]
 
     corpus = fetch_20newsgroups(categories=categories).data
-    print(f"Total Corpus Size: {len(corpus):,} - {len(corpus)**2:,} pairwise compairisons.")
+    print(f"Total Corpus Size: {len(corpus):,} - {len(corpus)**2:,} pairwise comparisons.")
 
     if args.pairwise_demo:
         print("Demoing how long a full pairwise comparison would take...")

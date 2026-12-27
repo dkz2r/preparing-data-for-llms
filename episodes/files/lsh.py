@@ -123,7 +123,7 @@ def get_vocabulary(corpus: list[str], k: int = 3) -> list[str]:
     return list(vocabulary)
 
 
-def get_permutations(vocab_len, num_permutations):
+def get_permutations(vocab_len: int, num_permutations: int) -> np.ndarray:
     m = []
     for seed in range(num_permutations):
         rng = np.random.default_rng(seed)
@@ -131,12 +131,14 @@ def get_permutations(vocab_len, num_permutations):
     return np.array(m)
 
 
-def get_minhash(text, shingle_to_idx, permutations, shingle_size):
+def get_minhash(
+    text: str, shingle_to_idx: dict[str, int], permutations: np.ndarray, shingle_size: int
+) -> np.ndarray:
     idx = np.array([shingle_to_idx[s] for s in get_shingles(text, shingle_size)])
     return permutations[:, idx].min(axis=1)
 
 
-def get_potential_pairs(document_minhashes, band_size=4):
+def get_potential_pairs(document_minhashes: np.ndarray, band_size: int = 4) -> list[list[int]]:
     bands = defaultdict(list)
     for document_idx, document_minhash in enumerate(document_minhashes):
         for i in range(0, len(document_minhash), band_size):
@@ -151,14 +153,16 @@ _permutations = None
 _shingle_size = None
 
 
-def _init_worker(shingle_to_idx, permutations, shingle_size):
+def _init_worker(
+    shingle_to_idx: dict[str, int], permutations: np.ndarray, shingle_size: int
+) -> None:
     global _shingle_to_idx, _permutations, _shingle_size
     _shingle_to_idx = shingle_to_idx
     _permutations = permutations
     _shingle_size = shingle_size
 
 
-def process_batch(docs):
+def process_batch(docs: list[str]) -> list[np.ndarray]:
     results = []
     for text in tqdm.tqdm(docs):
         results.append(get_minhash(text, _shingle_to_idx, _permutations, _shingle_size))
@@ -166,8 +170,13 @@ def process_batch(docs):
 
 
 def lsh_detect_pairs(
-    corpus, shingle_size=3, num_permutations=128, band_size=4, processes=1, batch_size=100
-):
+    corpus: list[str],
+    shingle_size: int = 3,
+    num_permutations: int = 128,
+    band_size: int = 4,
+    processes: int = 1,
+    batch_size: int = 100,
+) -> list[list[int]]:
     assert num_permutations % band_size == 0, "num_permutations must be divisible by band_size"
 
     vocabulary = get_vocabulary(corpus, shingle_size)
@@ -194,14 +203,21 @@ def lsh_detect_pairs(
     return potential_pairs
 
 
-def get_document_pair_jaccard_similarity(document_a, document_b, shingle_size=3):
+def get_document_pair_jaccard_similarity(
+    document_a: str, document_b: str, shingle_size: int = 3
+) -> float:
     doc_a_shingles = set(get_shingles(document_a, shingle_size))
     doc_b_shingles = set(get_shingles(document_b, shingle_size))
 
     return len(doc_a_shingles & doc_b_shingles) / len(doc_a_shingles | doc_b_shingles)
 
 
-def get_most_similar_documents(corpus, potential_pairs, shingle_size=4, minimum_similarity=0.5):
+def get_most_similar_documents(
+    corpus: list[str],
+    potential_pairs: list[list[int]],
+    shingle_size: int = 4,
+    minimum_similarity: float = 0.5,
+) -> list[tuple]:
     jaccard_similarities = {}
     n_comparisons = 0
     for groups in tqdm.tqdm(potential_pairs):
@@ -222,7 +238,7 @@ def get_most_similar_documents(corpus, potential_pairs, shingle_size=4, minimum_
     return sorted(jaccard_similarities.items(), key=lambda item: item[1], reverse=True)
 
 
-def similarity_stats(similar_documents):
+def similarity_stats(similar_documents: list[tuple]) -> None:
     scores = np.array([similarity for _, similarity in similar_documents])
     bins = [0.0] + [n / 100 for n in range(50, 105, 5)]
     counts = np.histogram(scores, bins=bins)[0]
@@ -231,7 +247,9 @@ def similarity_stats(similar_documents):
         print(f" Between {bin_end - 0.05:0.2f} and {bin_end:0.2f}:", count)
 
 
-def preview_similar_documents(corpus, similar_documents, n=10):
+def preview_similar_documents(
+    corpus: list[str], similar_documents: list[tuple], n: int = 10
+) -> None:
     for idx, (pair, similarity) in enumerate(similar_documents):
         if idx >= n:
             break
@@ -249,7 +267,7 @@ def preview_similar_documents(corpus, similar_documents, n=10):
             break
 
 
-def main(args):
+def main(args: argparse.Namespace) -> None:
     if args.full_dataset:
         categories = None
     else:
